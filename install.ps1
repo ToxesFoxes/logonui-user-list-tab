@@ -5,8 +5,8 @@
 
 .DESCRIPTION
     Run from an elevated PowerShell. The script:
-      1. turns off "Exclude critical system processes" in Windhawk
-         (LogonUI.exe is a critical system process);
+      1. adds LogonUI.exe to Windhawk's process inclusion list
+         (LogonUI.exe is a critical system process, excluded by default);
       2. compiles logonui-user-list-tab.wh.cpp with Windhawk's bundled clang,
          the same way the Windhawk editor does;
       3. registers it as the local mod "local@logonui-user-list-tab";
@@ -14,7 +14,7 @@
     Running it again rebuilds and updates the mod.
 
 .PARAMETER Uninstall
-    Removes the mod. The critical-process setting is left as it is.
+    Removes the mod. LogonUI.exe is left in the process inclusion list.
 #>
 param([switch]$Uninstall)
 
@@ -68,9 +68,14 @@ if ($Uninstall) {
 
 $version = (Select-String -Path $src -Pattern '^//\s+@version\s+(\S+)').Matches[0].Groups[1].Value
 
-# 1. Load mods into critical system processes (LogonUI.exe is one)
-Set-ItemProperty "$regRoot\Engine\Settings" -Name InjectIntoCriticalProcesses -Value 1 -Type DWord
-Write-Host 'Critical system processes: no longer excluded'
+# 1. Add LogonUI.exe to the process inclusion list (a "|"-separated list)
+$settingsKey = "$regRoot\Engine\Settings"
+$include = @(((Get-ItemProperty $settingsKey -ErrorAction SilentlyContinue).Include -split '\|') | Where-Object { $_ })
+if ($include -notcontains 'LogonUI.exe') {
+    $include += 'LogonUI.exe'
+    Set-ItemProperty $settingsKey -Name Include -Value ($include -join '|') -Type String
+}
+Write-Host "Process inclusion list: $($include -join ', ')"
 
 # 2. Compiler runtime next to the mods, as the Windhawk editor places it
 New-Item -ItemType Directory -Force $modsDir | Out-Null
@@ -112,6 +117,6 @@ $srcDir = Join-Path $data 'ModsSource'
 New-Item -ItemType Directory -Force $srcDir | Out-Null
 Copy-Item $src (Join-Path $srcDir "$modId.wh.cpp") -Force
 
-# 6. Restart the service so the critical-process setting takes effect
+# 6. Restart the service so the inclusion list takes effect
 Restart-Windhawk
 Write-Host "Installed $modId $version. Lock the screen (Win+L) and press Tab to try it."

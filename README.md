@@ -18,10 +18,10 @@ It works wherever `LogonUI.exe` shows the user list:
 
 ### 1. Allow Windhawk into `LogonUI.exe`
 
-`LogonUI.exe` is a critical system process, and Windhawk skips those by default. Open **Windhawk → Settings → Advanced settings** and turn off **Exclude critical system processes**, then save.
+`LogonUI.exe` is a critical system process, so Windhawk doesn't inject into it by default. Open **Windhawk → Settings → Advanced settings → More advanced settings**, add `LogonUI.exe` to the **Process inclusion list**, and save.
 
 > [!NOTE]
-> This loads the Windhawk engine into every critical system process. The mod itself still runs only in `LogonUI.exe`.
+> Don't turn off **Exclude critical system processes** for this. That would load the Windhawk engine into every critical system process, while the inclusion list adds only `LogonUI.exe`.
 
 ### 2. Install the mod
 
@@ -39,7 +39,7 @@ From an elevated PowerShell in the repository folder:
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-The script builds the mod with Windhawk's bundled compiler and registers it. It also turns off **Exclude critical system processes** and restarts the Windhawk service. To remove the mod, run it again with `-Uninstall`.
+The script builds the mod with Windhawk's bundled compiler and registers it. It also adds `LogonUI.exe` to the process inclusion list and restarts the Windhawk service. To remove the mod, run it again with `-Uninstall`.
 
 ### 3. Try it
 
@@ -51,11 +51,11 @@ The user list is `LogonUX.UsersListView`, a XAML `ListView` from `Windows.UI.Log
 
 | Step | What the mod does |
 |---|---|
-| Find the UI thread | Waits for the `LogonUI Logon Window` of the current `LogonUI.exe` |
-| Get onto that thread | Runs code there through a thread-local `WH_CALLWNDPROC` hook |
-| Keep the fix applied | Starts a 500 ms timer that walks the XAML tree from `Window.Current` and fixes any `UsersListView` that isn't `Local` yet |
+| Find the UI thread | Looks for the `LogonUI Logon Window` of the current `LogonUI.exe` |
+| Get onto that thread | Runs a scan there through a temporary thread-scoped `WH_CALLWNDPROC` hook |
+| Keep the fix applied | Every 500 ms, a thread of the mod runs that scan: it walks the XAML tree from `Window.Current` and fixes any `UsersListView` that isn't `Local` yet |
 
-The timer handles two more cases:
+Nothing of the mod stays scheduled on LogonUI's thread between scans, so disabling or updating the mod while the PC is locked is safe. Repeating the scan also handles two more cases:
 
 - LogonUI recreating the list;
 - a `LogonUI.exe` that started before the Windhawk service, as happens on the first sign-in after boot.
