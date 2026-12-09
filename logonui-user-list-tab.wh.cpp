@@ -6,6 +6,7 @@
 // @author          ToxesFoxes
 // @github          https://github.com/ToxesFoxes
 // @homepage        https://github.com/ToxesFoxes/logonui-user-list-tab
+// @license         MIT
 // @include         LogonUI.exe
 // @architecture    x86-64
 // @compilerOptions -lole32 -loleaut32 -lruntimeobject
