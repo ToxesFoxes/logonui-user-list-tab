@@ -2,6 +2,8 @@
 
 A [Windhawk](https://windhawk.net) mod that restores Windows 10 keyboard navigation for the user list on the Windows 11 sign-in screen. With it, Tab stops on every user tile again.
 
+![Tab moving between user tiles on the sign-in screen](demo.gif)
+
 ## The problem
 
 On the Windows 11 sign-in and lock screen, the list of accounts in the bottom-left corner is a single Tab stop. Tab lands on the top user and then jumps straight to the next control. To reach any other account, you have to Tab into the list, press the Down arrow and then press Enter.
